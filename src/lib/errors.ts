@@ -41,6 +41,11 @@ const MESSAGES: Record<string, string> = {
   'feedback not found': 'メッセージが見つかりません',
   'cannot suspend yourself': '自分は利用停止にできません',
   'cannot suspend an admin': '管理者は利用停止にできません',
+  'too many import tokens': '有効なトークンは5個までです。使っていないものを取り消してください',
+  'invalid token name': 'トークンの名前は1文字以上50文字以内にしてください',
+  'invalid token expiry': '有効期限は1日から366日までにしてください',
+  'import token not found': 'トークンが見つかりません',
+  'account suspended': 'このアカウントは利用停止中です',
 }
 
 export function toMessage(e: unknown): string {

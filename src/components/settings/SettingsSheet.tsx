@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Sheet from '../ui/Sheet'
 import FeedbackForm from './FeedbackForm'
+import ImportTokens from './ImportTokens'
 import { fetchIsAdmin } from '../../lib/admin'
 import { Button, Section, Tabs } from '../ui/kit'
 import { SegmentedButton, TextField } from '../ui/m3'
@@ -38,16 +39,17 @@ const moonIcon = (
   </svg>
 )
 
-type SettingsTab = 'display' | 'contact' | 'admin'
+type SettingsTab = 'display' | 'import' | 'contact' | 'admin'
 
 const SUBTITLE: Record<SettingsTab, string> = {
   display: '表示モードと色は選んだらすぐ反映され、この端末のブラウザに保存されます',
+  import: 'River の外にある道具から課題を登録するためのトークンを作ったり取り消したりできます',
   contact: 'バグの報告や「ここを直してほしい」などを開発者に送れます。返事は受信箱に届きます',
   admin: '管理者として登録されている人にだけ表示されています',
 }
 
 /**
- * 設定。上のタブで大枠（表示・開発者に連絡・管理者）を切り替える。
+ * 設定。上のタブで大枠（表示・取り込み・開発者に連絡・管理者）を切り替える。
  * 「管理者」は管理者にだけ出す
  */
 export default function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -98,10 +100,13 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         onChange={setTab}
         tabs={[
           { key: 'display', label: '表示' },
+          { key: 'import', label: '取り込み' },
           { key: 'contact', label: '開発者に連絡' },
           ...(isAdmin ? [{ key: 'admin' as const, label: '管理者' }] : []),
         ]}
       />
+
+      {tab === 'import' && <ImportTokens />}
 
       {tab === 'contact' && <FeedbackForm />}
 
