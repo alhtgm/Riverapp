@@ -241,6 +241,30 @@ export function withAlpha(color: string, alpha: string): string {
   return `color-mix(in srgb, ${color} ${Math.round((parseInt(alpha, 16) / 255) * 100)}%, transparent)`
 }
 
+/**
+ * タイムラインの課題バーの色。値は CSS 変数（index.css で標準の色、設定のテーマカラーで palette.ts が上書き）。
+ * - 標準の色は OKLCH で設計し、色相はカラーユニバーサルデザインの Okabe-Ito 配色を基準にした。
+ * - 塗りは不透明。週末や今日の列の網掛けが透けて背景と混ざらないようにする。
+ * - 背景との差・文字の読みやすさは APCA で確かめた。文字 vs 塗り Lc 55 以上。
+ * - 色だけに頼らないよう、完了・提出済み・期限切れはバーにアイコンも付ける。
+ * accent はバー左端の太線。
+ */
+const barVars = (key: string) => ({
+  fill: `var(--bar-${key}-fill)`, border: `var(--bar-${key}-border)`,
+  text: `var(--bar-${key}-text)`, accent: `var(--bar-${key}-accent)`,
+})
+
+export const TASK_BAR_COLORS: Record<
+  TaskStatus | 'overdue',
+  { fill: string; border: string; text: string; accent: string }
+> = {
+  todo:        barVars('todo'),
+  in_progress: barVars('progress'),
+  done:        barVars('done'),
+  submitted:   barVars('submitted'),
+  overdue:     barVars('overdue'),
+}
+
 export const STATUS_ORDER: TaskStatus[] = ['todo', 'in_progress', 'done', 'submitted']
 
 export function isOverdue(task: Task): boolean {

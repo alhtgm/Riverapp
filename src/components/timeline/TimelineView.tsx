@@ -1,6 +1,6 @@
 import { Fragment, useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import type { Subject, Task, TaskStatus } from '../../types'
-import { STATUS_CONFIG, isOverdue, toDateString, parseLocalDate, withAlpha } from '../../types'
+import { STATUS_CONFIG, TASK_BAR_COLORS, isOverdue, toDateString, parseLocalDate, withAlpha } from '../../types'
 import TaskDetailPanel from '../task/TaskDetailPanel'
 import AddTaskModal from '../task/AddTaskModal'
 import InboxPanel from '../social/InboxPanel'
@@ -246,6 +246,32 @@ function nextWeekSameWeekdayStr(origDueStr: string): string {
   return toDateString(d)
 }
 
+/** 色だけに頼らず状態がわかるよう、完了・提出済み・期限切れのバーにはアイコンを付ける */
+function TaskBarStatusIcon({ status, color }: { status: TaskStatus | 'overdue'; color: string }) {
+  if (status !== 'done' && status !== 'submitted' && status !== 'overdue') return null
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+      style={{ flexShrink: 0, marginRight: 4, pointerEvents: 'none' }}>
+      {status === 'done' && (
+        <path d="M2.4 6.3l2.4 2.4 4.8-5" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      {status === 'submitted' && (
+        <>
+          <path d="M10.6 1.4L1.4 5.2l3.7 1.5 1.5 3.9 4-9.2z" stroke={color} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M5.1 6.7l2.4-2.3" stroke={color} strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      )}
+      {status === 'overdue' && (
+        <>
+          <circle cx="6" cy="6" r="4.8" stroke={color} strokeWidth="1.5" />
+          <path d="M6 3.4v3.1" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="6" cy="8.5" r="0.85" fill={color} />
+        </>
+      )}
+    </svg>
+  )
+}
+
 interface DragState {
   type: 'move' | 'resize-start' | 'resize-end'
   taskId: string
@@ -258,7 +284,7 @@ interface DragState {
 export default function TimelineView() {
   const {
     subjects: allSubjects, tasks: allTasks, semester,
-    fetchAll, updateSubject, reorderSubjects, updateTask, addTask, loading, isDark, toggleTheme, schoolName, userId,
+    fetchAll, updateSubject, reorderSubjects, updateTask, addTask, loading, toggleTheme, schoolName, userId,
   } = useStore()
   // 表示中の学期の講義・課題だけを扱う（学期 = Excel のシート）
   const subjects = useMemo(
@@ -788,10 +814,10 @@ export default function TimelineView() {
     if (si < 0 && ei < 0) return null
     const startI = si >= 0 ? si : 0
     const endI = ei >= 0 ? ei : days.length - 1
-    const cfg = isOverdue(task) ? STATUS_CONFIG.overdue : STATUS_CONFIG[task.status]
-    const color = isDark ? cfg.darkColor : cfg.color
-    const bg    = isDark ? cfg.darkBg    : cfg.bg
-    return { left: startI * COL_WIDTH, width: Math.max((endI - startI + 1) * COL_WIDTH, COL_WIDTH), color, bg }
+    // 色は CSS 変数なので、ライト/ダークとテーマカラーは CSS 側で切り替わる
+    const statusKey: TaskStatus | 'overdue' = isOverdue(task) ? 'overdue' : task.status
+    const { accent: color, fill: bg, border, text } = TASK_BAR_COLORS[statusKey]
+    return { left: startI * COL_WIDTH, width: Math.max((endI - startI + 1) * COL_WIDTH, COL_WIDTH), color, bg, border, text, statusKey }
   }
 
   // 並べ方・期間・ステータスの選択肢（パソコンはチップのメニュー、スマホは下から出るシートで同じものを使う）
@@ -1380,7 +1406,7 @@ export default function TimelineView() {
                               : task
                             const bp = getBarProps(effectiveTask)
                             if (!bp) return null
-                            const { left, width, color, bg } = bp
+                            const { left, width, color, bg, border, text, statusKey } = bp
                             const occurrenceLabel = row.isRecurring ? `${taskIdx + 1}/${row.tasks.length}` : null
                             const timeLabel = task.due_time ? ` ${task.due_time}` : ''
                             const isDragging = dragRef.current?.taskId === task.id
@@ -1426,6 +1452,9 @@ export default function TimelineView() {
                                   whiteSpace: 'nowrap',
                                   zIndex: isDragging ? 10 : isSelected ? 3 : 2,
                                   transition: isDragging ? 'none' : 'box-shadow var(--motion-duration-short4) var(--motion-easing-standard)',
+                                  borderTop: `1px solid ${border}`,
+                                  borderRight: `1px solid ${border}`,
+                                  borderBottom: `1px solid ${border}`,
                                   borderLeft: `3px solid ${color}`,
                                   boxShadow: isDragging ? 'var(--elevation-3)' : restShadow,
                                   userSelect: 'none',
@@ -1471,7 +1500,7 @@ export default function TimelineView() {
                                   pointerEvents: 'none',
                                 }}>
                                   <svg width="5" height="9" viewBox="0 0 6 10" fill="none">
-                                    <path d="M1 1L5 5L1 9" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M1 1L5 5L1 9" stroke={text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
                                   </svg>
                                 </div>
 
@@ -1486,7 +1515,7 @@ export default function TimelineView() {
                                 }}>
                                   {occurrenceLabel && (
                                     <span style={{
-                                      ...typeRole('label-small'), color,
+                                      ...typeRole('label-small'), color: text,
                                       background: withAlpha(color, '22'),
                                       borderRadius: 'var(--shape-xs)', padding: '0 var(--space-1)',
                                       flexShrink: 0, marginRight: 'var(--space-1)',
@@ -1494,8 +1523,9 @@ export default function TimelineView() {
                                       {occurrenceLabel}
                                     </span>
                                   )}
+                                  <TaskBarStatusIcon status={statusKey} color={text} />
                                   <span style={{
-                                    ...typeRole('label-medium'), color,
+                                    ...typeRole('label-medium'), color: text,
                                     overflow: 'hidden', textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
                                     minWidth: 0,
@@ -1527,6 +1557,7 @@ export default function TimelineView() {
                                       {occurrenceLabel}
                                     </span>
                                   )}
+                                  <TaskBarStatusIcon status={statusKey} color={color} />
                                   <span style={{ ...typeRole('label-medium'), color, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
                                     {task.title}
                                     {task.due_time && <span style={{ opacity: 0.75, fontWeight: 400, marginLeft: 'var(--space-1)' }}>{task.due_time}</span>}

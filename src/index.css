@@ -49,6 +49,15 @@
   --st-submitted:    #7448D0;  --st-submitted-bg: #EFEAFB;
   --st-overdue:      #D0312D;  --st-overdue-bg:   #FBE9E8;
 
+  /* タイムラインの課題バー。塗りは不透明にして、週末や今日の網掛けと混ざらないようにする。
+     色相は Okabe-Ito 配色が基準、背景との差と文字の読みやすさは APCA で確かめた。
+     テーマカラーを選ぶと palette.ts がステータスの色から作った値で上書きする */
+  --bar-todo-fill: #DDD8D2;       --bar-todo-border: #8B857F;       --bar-todo-text: #443F39;       --bar-todo-accent: #69625A;
+  --bar-progress-fill: #99CFFF;   --bar-progress-border: #2E86C8;   --bar-progress-text: #003D66;   --bar-progress-accent: #006EB0;
+  --bar-done-fill: #8EE0BD;       --bar-done-border: #239D75;       --bar-done-text: #004631;       --bar-done-accent: #00835F;
+  --bar-submitted-fill: #E2B7FC;  --bar-submitted-border: #A26BC3;  --bar-submitted-text: #551D71;  --bar-submitted-accent: #8944AE;
+  --bar-overdue-fill: #FFB19F;    --bar-overdue-border: #CE543C;    --bar-overdue-text: #781300;    --bar-overdue-accent: #C83314;
+
   /* Danger */
   --danger:          #D0312D;
   --danger-bg:       #FBE9E8;
@@ -97,6 +106,12 @@
   --st-done:         #4FC77F;  --st-done-bg:      rgba(79,199,127,0.22);
   --st-submitted:    #B395F5;  --st-submitted-bg: rgba(179,149,245,0.22);
   --st-overdue:      #FF6B66;  --st-overdue-bg:   rgba(255,107,102,0.20);
+  /* ダークの課題バーは暗い塗りに沈めず、明るめの塗りに濃い文字。未着手だけは控えめなグレー */
+  --bar-todo-fill: #89847D;       --bar-todo-border: #ACA7A1;       --bar-todo-text: #FDF9F6;       --bar-todo-accent: #CBC3BA;
+  --bar-progress-fill: #7BC0FB;   --bar-progress-border: #A9D7FF;   --bar-progress-text: #031524;   --bar-progress-accent: #2186CE;
+  --bar-done-fill: #50BF96;       --bar-done-border: #8AD7B6;       --bar-done-text: #00140C;       --bar-done-accent: #009069;
+  --bar-submitted-fill: #C195DC;  --bar-submitted-border: #D9B9EE;  --bar-submitted-text: #150A1C;  --bar-submitted-accent: #9656BA;
+  --bar-overdue-fill: #FB9781;    --bar-overdue-border: #FFBBAB;    --bar-overdue-text: #230C08;    --bar-overdue-accent: #DD5136;
   --danger:          #FF6B66;
   --danger-bg:       rgba(255,107,102,0.16);
   --share:           #B395F5;
