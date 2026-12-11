@@ -312,6 +312,16 @@ function buildStatus(base: Lch, pattern: PalettePattern, lightBg: string, darkBg
     dark[`--st-${key}-bg`] = r.darkBg
   }
 
+  // 課題バーは、テーマカラーのときはステータスの色をそのまま使う（塗り = 淡い色、枠・文字・左の太線 = 濃い色）
+  for (const set of [light, dark]) {
+    for (const key of ['todo', 'overdue', ...STATUS_KEYS]) {
+      set[`--bar-${key}-fill`] = set[`--st-${key}-bg`]
+      set[`--bar-${key}-border`] = set[`--st-${key}`]
+      set[`--bar-${key}-text`] = set[`--st-${key}`]
+      set[`--bar-${key}-accent`] = set[`--st-${key}`]
+    }
+  }
+
   // 期限切れ・完了・提出済みと同じ色を、エラー表示や共有タグにも使う
   for (const set of [light, dark]) {
     Object.assign(set, {
