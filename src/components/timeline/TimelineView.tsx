@@ -246,6 +246,13 @@ function nextWeekSameWeekdayStr(origDueStr: string): string {
   return toDateString(d)
 }
 
+/** 追従中のタイトルを、画面の左端からどれだけ内側に置くか（左に「‹」を出す分を空ける） */
+const BAR_LABEL_INSET_PX = 32
+/** バーの左端からタイトルまでの距離（左の太線 3px ＋ 内側の余白 8px） */
+const BAR_CONTENT_OFFSET_PX = 11
+/** OS の「視差効果を減らす」設定がオンなら、「‹」のアニメーションを付けない */
+const PREFERS_REDUCED_MOTION = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 /** 色だけに頼らず状態がわかるよう、完了・提出済み・期限切れのバーにはアイコンを付ける */
 function TaskBarStatusIcon({ status, color }: { status: TaskStatus | 'overdue'; color: string }) {
   if (status !== 'done' && status !== 'submitted' && status !== 'overdue') return null
@@ -331,6 +338,11 @@ export default function TimelineView() {
   /** 科目カラーピッカー: subjectId */
   const [colorPickerSubjectId, setColorPickerSubjectId] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  // 横スクロール量を CSS 変数 --tl-scroll-n（単位なしの数値）に渡す。タイトルの追従そのものは
+  // position: sticky でブラウザが行うので、ここで使うのは「‹」を出すかどうかの判定だけ（再描画はしない）
+  const handleTimelineScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty('--tl-scroll-n', String(e.currentTarget.scrollLeft))
+  }, [])
   /** スクロール領域の見えている大きさ（講義・課題がないときの案内を中央に置くため） */
   const [scrollViewport, setScrollViewport] = useState<{ width: number; height: number } | null>(null)
   useEffect(() => {
@@ -1037,6 +1049,7 @@ export default function TimelineView() {
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
       <div
         ref={scrollRef}
+        onScroll={handleTimelineScroll}
         style={{
           flex: 1,
           minWidth: 0,
@@ -1504,15 +1517,27 @@ export default function TimelineView() {
                                   </svg>
                                 </div>
 
-                                {/* 名前（バーの左端が画面の外に出たら、画面の左端についてきて見えたままになる） */}
+                                {/* 名前（バーの左端が画面の外に出たら、画面の左端から少し内側についてきて見えたままになる）。
+                                    ブラウザがスクロールと同じ描画処理で動かすので、速くスクロールしても遅れたり隠れたりしない */}
                                 {!labelOutside && <span style={{
+                                  // 0〜1: バーが左の画面外に続いている度合い（「‹」の表示に使う）
+                                  '--stuck': `clamp(0, calc((var(--tl-scroll-n, 0) + ${BAR_LABEL_INSET_PX} - ${left + BAR_CONTENT_OFFSET_PX}) / 14), 1)`,
                                   position: 'sticky',
-                                  left: 'var(--space-2)',
+                                  left: BAR_LABEL_INSET_PX,
                                   display: 'flex',
                                   alignItems: 'center',
                                   minWidth: 0,
                                   pointerEvents: 'none',
-                                }}>
+                                } as React.CSSProperties}>
+                                  {/* バーが左の画面外に続いているときだけ、ふわっと現れる「‹」 */}
+                                  <svg width="6" height="10" viewBox="0 0 6 10" fill="none" aria-hidden="true" style={{
+                                    position: 'absolute', left: -14, top: '50%',
+                                    opacity: 'var(--stuck)',
+                                    transform: 'translate(calc((1 - var(--stuck)) * 5px), -50%)',
+                                    transition: PREFERS_REDUCED_MOTION ? 'none' : 'opacity 0.3s ease-out, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                                  }}>
+                                    <path d="M5 1L1 5L5 9" stroke={text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
                                   {occurrenceLabel && (
                                     <span style={{
                                       ...typeRole('label-small'), color: text,
